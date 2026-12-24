@@ -60,6 +60,7 @@ IDENTITY = [
 ]
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 BROKEN = "tests fail even with the fix"
+BACKPORT = re.compile(r"^\[[^\]]*backport[^\]]*\]\s*", re.I)
 TRAILER = re.compile(r"^(co-authored-by|signed-off-by|reviewed-by|change-id|cherry[- ]picked from)\b", re.I)
 
 
@@ -121,13 +122,15 @@ def allow_rule(template: str) -> str:
 
 
 def prompt_from(message: str) -> str:
+    message = BACKPORT.sub("", message.strip())
     lines = [ln for ln in message.strip().splitlines() if not TRAILER.match(ln.strip())]
     text = re.sub(r"\s*\((?:#|gh-)\d+\)", "", "\n".join(lines))
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
-def candidates(repo: Path, scan: int, max_lines: int) -> Iterator[tuple[Task, str]]:
+def candidates(repo: Path, scan: int, max_lines: int, min_lines: int = 0) -> Iterator[tuple[Task, str]]:
     """Commits that changed code and runnable tests together, newest first."""
+    seen: set[str] = set()
     for commit in git(repo, "rev-list", "--no-merges", f"--max-count={scan}", "HEAD").split():
         parent = git(repo, "rev-parse", "--verify", "-q", f"{commit}^", check=False).strip()
         if not parent:
@@ -142,7 +145,7 @@ def candidates(repo: Path, scan: int, max_lines: int) -> Iterator[tuple[Task, st
             elif Path(path).suffix in CODE and added != "-":
                 source += 1
                 changed += int(added) + int(removed)
-        if not tests or not source or changed > max_lines:
+        if not tests or not source or not min_lines <= changed <= max_lines:
             continue
         # A test file that the commit deleted cannot be run afterwards.
         tests = [t for t in tests if git(repo, "ls-tree", "--name-only", commit, "--", t).strip()]
@@ -150,7 +153,11 @@ def candidates(repo: Path, scan: int, max_lines: int) -> Iterator[tuple[Task, st
             continue
         message = git(repo, "log", "-1", "--format=%B", commit)
         prompt = prompt_from(message)
-        yield Task(commit[:10], commit, parent, prompt.split("\n")[0][:100], tuple(tests), changed), prompt
+        subject = BACKPORT.sub("", prompt.split("\n")[0])
+        if subject in seen:
+            continue  # the same fix on another branch
+        seen.add(subject)
+        yield Task(commit[:10], commit, parent, subject[:100], tuple(tests), changed), prompt
 
 
 def issue_text(repo: Path, message: str) -> str:

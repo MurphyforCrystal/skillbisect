@@ -43,6 +43,7 @@ In a repo with tests, with Claude Code logged in:
 
 ```bash
 skill-checkup pick          # turn past fixes into tasks; free
+skill-checkup prompts       # rewrite thin prompts into proper bug reports; uses a model
 skill-checkup run           # all on vs all off; asks before spending
 skill-checkup bisect        # only if the run showed harm
 skill-checkup report --svg card.svg
@@ -50,15 +51,18 @@ skill-checkup report --svg card.svg
 
 These need the command installed: `uv tool install git+https://github.com/yfeng1714/skill-checkup`
 
-1. **`pick`** finds commits that changed code and tests together, and keeps those whose tests fail before the fix and pass after it. Read the prompts it writes to `.skill-checkup/tasks/*/prompt.md` and improve the thin ones. This matters more than anything else you can do.
-2. **`run`** gives your agent the old code and the prompt, once with your skills and once without. The fix's own tests, which the agent never sees, decide who passed.
-3. **`bisect`** switches halves of your skills on and off, then confirms the suspects on tasks it did not search with.
+1. **`pick`** finds commits that changed code and tests together, and keeps those whose tests fail before the fix and pass after it. A commit message is often too thin to work from.
+2. **`prompts`** turns thin ones into bug reports. A model reads the fix and its tests, and describes the behaviour without the solution. Check the result in `.skill-checkup/tasks/*/prompt.md`: fair prompts matter more than anything else here.
+3. **`run`** gives your agent the old code and the prompt, once with your skills and once without. The fix's own tests, which the agent never sees, decide who passed.
+4. **`bisect`** switches halves of your skills on and off, then confirms the suspects on tasks it did not search with.
 
 If your tests need more than a checkout, say how:
 
 ```bash
 skill-checkup pick --setup "npm ci" --test "npx vitest run {files}"
 ```
+
+To test one skill or plugin instead of the whole pile, use `run --only NAME`. Plugins must be installed with `--scope user`: project-scoped ones do not load in the copies, and you get a warning.
 
 Runs are saved as they finish. Stop at any time and repeat the command to continue. Editing a skill reruns only what it affects.
 

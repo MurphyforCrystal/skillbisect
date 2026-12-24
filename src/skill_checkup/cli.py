@@ -12,9 +12,10 @@ from pathlib import Path
 
 from . import __version__
 from .bisect import bisect, max_steps
+from .prompts import rewrite
 from .report import card, summarize, text
 from .runner import Runner, compare, paired_jobs
-from .skills import check_loaded, discover, find_claude, probe, settings_for
+from .skills import Unit, check_loaded, discover, find_claude, probe, settings_for
 from .stats import MIN_TASKS
 from .tasks import BROKEN, Config, Store, candidates, detect_test_command, issue_text, validate
 from .util import CheckupError, git, write_json
@@ -28,6 +29,12 @@ def inventory(args, store_repo: Path):
     claude = find_claude(args.claude)
     result = probe(claude, store_repo)
     units, bundled = discover(store_repo, result)
+    for e in result["init"].get("plugin_errors") or []:
+        print(
+            f"WARNING: {e.get('plugin', 'a plugin')} does not load in a copy of this repo, so it is NOT tested. "
+            "Plugins installed with --scope project or local are tied to one folder; install with --scope user.",
+            file=sys.stderr,
+        )
     return claude, result, units, bundled
 
 
@@ -73,7 +80,7 @@ def cmd_pick(args) -> None:
     have = {t.commit for t in store.tasks()}
     kept, looked, broken = len(have), 0, 0
     pool = ThreadPoolExecutor(args.jobs)
-    source = (c for c in candidates(store.repo, args.scan, args.max_lines) if c[0].commit not in have)
+    source = (c for c in candidates(store.repo, args.scan, args.max_lines, args.min_lines) if c[0].commit not in have)
     try:
         while kept < args.count:
             batch = [c for _, c in zip(range(min(args.jobs, args.count - kept)), source, strict=False)]
@@ -106,7 +113,8 @@ def cmd_pick(args) -> None:
         print(f"That is below the {MIN_TASKS} needed for a verdict. Try a larger --scan or --max-lines.")
     if kept:
         print(
-            "Now read each prompt.md. It is all the agent gets. Rewrite the vague ones, and take the answer out of "
+            "Now read each prompt.md. It is all the agent gets. "
+            "`skill-checkup prompts` can rewrite the thin ones. Take the answer out of "
             "the ones that give it away. Delete a task's folder to drop it."
         )
 
@@ -116,6 +124,40 @@ def _validate(store: Store, task, config: Config) -> str | None:
         return validate(store, task, config)
     except CheckupError as e:
         return str(e).strip().splitlines()[-1][:200]
+
+
+def cmd_prompts(args) -> None:
+    store = Store(Path.cwd())
+    claude = find_claude(args.claude)
+    folder = store.root / "tasks"
+    todo = [
+        t
+        for t in store.tasks()
+        if not (folder / t.id / "original.md").exists() and (args.all or len(store.prompt(t)) < THIN)
+    ]
+    if not todo:
+        print("No thin prompts to rewrite. Use --all to rewrite the others too.")
+        return
+    print(
+        f"Rewriting {len(todo)} prompts with {args.model}, at most ${args.cap:.2f} each. The model sees the fix and "
+        "its tests, so check that the answer does not leak into the prompt."
+    )
+    if not args.yes:
+        if not sys.stdin.isatty():
+            raise CheckupError("Add --yes to start without a prompt.")
+        if input("Start? [y/N] ").strip().lower() not in ("y", "yes"):
+            raise SystemExit("Nothing was run.")
+    total = 0.0
+    with ThreadPoolExecutor(args.jobs) as pool:
+        for t, (text_, cost) in zip(
+            todo, pool.map(lambda t: rewrite(store, t, claude, args.model, args.cap), todo), strict=True
+        ):
+            d = folder / t.id
+            (d / "original.md").write_text((d / "prompt.md").read_text())
+            (d / "prompt.md").write_text(text_ + "\n")
+            total += cost
+            print(f"  {t.id} {t.subject}")
+    print(f"\nDone, ${total:.2f}. Originals are kept as original.md. Read the new ones before you run.")
 
 
 def prepare(args):
@@ -143,7 +185,19 @@ def prepare(args):
         args.timeout,
         args.allow,
     )
-    return store, tasks, units, runner
+    return store, tasks, select(units, args.only), runner
+
+
+def select(units: list[Unit], only: list[str]) -> list[Unit]:
+    """The units under test. Everything else stays off in both arms."""
+    if not only:
+        return units
+    if unknown := set(only) - {u.key for u in units}:
+        known = ", ".join(sorted(u.key for u in units))
+        raise CheckupError(f"--only {sorted(unknown)[0]}: no such skill or plugin here. Known: {known}")
+    chosen = [u for u in units if u.key in only]
+    print(f"Testing {', '.join(u.key for u in chosen)}. The other {len(units) - len(chosen)} stay off in both arms.")
+    return chosen
 
 
 def confirm(args, planned: int, note: str = "") -> None:
@@ -170,14 +224,14 @@ def save(store: Store, summary: dict) -> None:
     print("\n" + text(summary))
 
 
-def meta(kind: str, args, runner: Runner, **extra) -> dict:
+def meta(kind: str, args, runner: Runner, units: list[Unit], **extra) -> dict:
     return {
         "ours": [n for u in runner.units for n in u.skills],
         "kind": kind,
         "reps": args.reps,
         "model": args.model,
         "version": runner.version,
-        "units": len(runner.units),
+        "units": len(units),
         "date": time.strftime("%Y-%m-%d"),
         **extra,
     }
@@ -195,7 +249,7 @@ def cmd_run(args) -> None:
     confirm(args, planned)
     pairs = compare(runner, tasks, a, none, reps_a, range(args.reps))
     names = ("off, first", "off, second") if args.aa else ("skills on", "skills off")
-    save(store, summarize(pairs, *names, meta("aa" if args.aa else "run", args, runner)))
+    save(store, summarize(pairs, *names, meta("aa" if args.aa else "run", args, runner, units)))
 
 
 def cmd_bisect(args) -> None:
@@ -260,7 +314,7 @@ def cmd_bisect(args) -> None:
             pairs,
             "all on",
             "without suspects",
-            meta("confirm", args, runner, reps=confirm_reps, metric=metric, suspects=found.suspects),
+            meta("confirm", args, runner, units, reps=confirm_reps, metric=metric, suspects=found.suspects),
         ),
     )
     print("\nSuspects: " + "; ".join(" + ".join(g) for g in found.suspects))
@@ -303,13 +357,29 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--setup", metavar="CMD", default="", help="run in every fresh copy first, such as 'npm ci'")
     c.add_argument("--count", type=int, default=12, help="how many tasks to collect (default 12)")
     c.add_argument("--scan", type=int, default=300, help="how many commits to look through (default 300)")
+    c.add_argument("--min-lines", type=int, default=0, help="skip fixes with fewer source lines, for harder tasks")
     c.add_argument("--max-lines", type=int, default=200, help="skip fixes with more source lines (default 200)")
     c.add_argument("--test-timeout", type=int, default=600, metavar="SEC")
     c.add_argument("--issues", action="store_true", help="use the linked GitHub issue as the prompt, through gh")
     c.add_argument("-j", "--jobs", type=int, default=2)
 
+    c = command("prompts", cmd_prompts, "rewrite thin prompts into proper bug reports (uses a model)")
+    claude(c)
+    c.add_argument("--all", action="store_true", help="rewrite every prompt, not just the thin ones")
+    c.add_argument("--model", default="sonnet")
+    c.add_argument("--cap", type=float, default=0.5, metavar="USD", help="limit per prompt (default 0.5)")
+    c.add_argument("-j", "--jobs", type=int, default=2)
+    c.add_argument("-y", "--yes", action="store_true", help="do not ask before starting")
+
     def spending(c):
         claude(c)
+        c.add_argument(
+            "--only",
+            action="append",
+            default=[],
+            metavar="NAME",
+            help="test just this skill or plugin@marketplace, with all others off; repeatable",
+        )
         c.add_argument("--model", default="sonnet")
         c.add_argument("--reps", type=int, default=1, help="runs per task and arm (default 1)")
         c.add_argument("--cap", type=float, default=1.0, metavar="USD", help="limit per run (default 1)")

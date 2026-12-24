@@ -55,6 +55,14 @@ def test_candidates_and_validation(repo):
     assert "even with the fix" in validate(store, task, Config("echo nope; false"))
 
 
+def test_backports_are_not_picked_twice(repo):
+    (repo / "mod7.py").write_text("def add(a, b):\n    return b + a\n")
+    (repo / "tests/test_mod7.py").write_text("from mod7 import add\n\n\ndef test():\n    assert add(2, 2) == 4\n")
+    git(repo, "commit", "-qam", "[Backport 1.x] Fix add in mod7 (#9)")
+    found = [t.subject for t, _ in candidates(repo, 100, 200)]
+    assert len(found) == 8 and found[0] == "Fix add in mod7"
+
+
 def test_workspace_hides_the_answer(repo):
     store, config = Store(repo), Config(TEST, setup="mkdir deps && touch deps/x")
     (repo / ".claude/skills/now").mkdir(parents=True)

@@ -32,6 +32,7 @@ How switching behaves in Claude Code 2.1.355, found by reading the requests it s
 So a plugin is one unit, and everything else is switched skill by skill. This can change between versions, so it is checked rather than assumed:
 
 - **Before a run,** Claude Code is started once against a fake API on localhost. That costs nothing and shows which skills load and the exact listing text sent to the model.
+- **Plugins that fail to load** are reported. Project-scoped plugins are tied to one folder, so they do not load in a copy.
 - **During a run,** every session announces the skills it loaded. If that does not match the arm, the command stops.
 
 Account skills only load when logged in, so the check uses your login if there is one. Its request goes to localhost, and headers are never read.
@@ -40,7 +41,7 @@ Account skills only load when logged in, so the check uses your login if there i
 
 A commit qualifies when it changes both source and runnable tests, and its tests fail before the change and pass after it, twice each.
 
-The prompt is the commit message, or the linked issue with `--issues`. Either can be too vague or give the answer away, so `pick` flags thin ones and asks you to edit them.
+The prompt is the commit message, or the linked issue with `--issues`. Either can be too vague or give the answer away, so `pick` flags thin ones. `prompts` has a model rewrite those from the fix and its tests, with instructions to describe behaviour and never the solution. Prompts written this way are clearer than most real bug reports, which makes tasks easier.
 
 - **No history.** The parent commit is exported into a new directory with a single commit. A checkout or worktree would leave the fix readable in git objects.
 - **Hidden tests.** The fix's tests are added only for grading. Existing test files are restored first, so editing tests does not help.

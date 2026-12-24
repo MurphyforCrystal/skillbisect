@@ -132,3 +132,31 @@ def test_pick_gives_up_on_a_broken_test_command(repo, capsys):
     with pytest.raises(SystemExit, match="--setup"):
         main(["pick", "--test", "echo; echo 'E   ImportError: no deps'; false", "--count", "9", "-j", "4"])
     assert "ImportError: no deps" in capsys.readouterr().out
+
+
+def test_only_tests_the_chosen_skills(ready, capsys):
+    repo, home = ready
+    add_skill(home, "a")
+    add_skill(home, "planted", "HARMFUL")
+    main(["run", "--only", "a", *RUN])
+    assert last(repo)["verdict"] == "none" and last(repo)["units"] == 1
+    records = [json.loads(p.read_text()) for p in (repo / ".skill-checkup/runs").glob("*/*.json")]
+    assert not any("planted" in r["loaded"] for r in records)
+    with pytest.raises(SystemExit, match="Known: a, planted"):
+        main(["run", "--only", "typo", *RUN])
+
+
+def test_warns_about_plugins_that_do_not_load(repo, monkeypatch, capsys):
+    monkeypatch.setenv("FAKE_PLUGIN_ERROR", "1")
+    main(["list"])
+    assert "p@m does not load" in capsys.readouterr().err
+
+
+def test_prompts_are_rewritten_once_and_kept(ready, capsys):
+    repo, _ = ready
+    main(["prompts", "--yes"])
+    folder = next((repo / ".skill-checkup/tasks").iterdir())
+    assert (folder / "prompt.md").read_text() == "add() subtracts.\n"
+    assert (folder / "original.md").read_text().startswith("Fix add in mod")
+    main(["prompts", "--yes"])
+    assert "No thin prompts" in capsys.readouterr().out

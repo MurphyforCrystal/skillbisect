@@ -14,6 +14,10 @@ args = sys.argv[1:]
 if args[:2] == ["auth", "status"]:
     print(json.dumps({"loggedIn": True}))
     sys.exit()
+if "--settings" not in args:
+    assert "return a + b" in sys.stdin.read()
+    print(json.dumps({"is_error": False, "result": "add() subtracts.", "total_cost_usd": 0.01}))
+    sys.exit()
 settings = json.loads(args[args.index("--settings") + 1])
 off = {k for k, v in settings.get("skillOverrides", {}).items() if v == "off"}
 if os.environ.get("FAKE_IGNORES_OFF"):
@@ -30,7 +34,15 @@ def emit(**event):
     print(json.dumps(event), flush=True)
 
 
-emit(type="system", subtype="init", skills=[*on, "bundled"], plugins=[], claude_code_version="0.0-fake", model="fake")
+emit(
+    type="system",
+    subtype="init",
+    skills=[*on, "bundled"],
+    plugins=[],
+    claude_code_version="0.0-fake",
+    model="fake",
+    plugin_errors=[{"plugin": "p@m"}] if os.environ.get("FAKE_PLUGIN_ERROR") else [],
+)
 
 if url := settings.get("env", {}).get("ANTHROPIC_BASE_URL"):
     text = "The following skills are available:\n\n" + "\n".join(f"- {n}: {t}" for n, t in on.items()) + "\n\nEnd."
