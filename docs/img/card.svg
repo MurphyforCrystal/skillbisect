@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="720" height="330" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<text x="36" y="46" font-size="15" fill="#57606a">skill-checkup</text>
+<text x="36" y="86" font-size="28" font-weight="700" fill="#57606a">No difference found</text>
+<text x="36" y="137" font-size="16" fill="#1f2328">skills on</text>
+<rect x="190" y="121" width="300" height="22" rx="4" fill="#eaeef2"/>
+<rect x="190" y="121" width="300" height="22" rx="4" fill="#0969da"/>
+<text x="504" y="137" font-size="16" fill="#1f2328">24/24 passed, $0.02/run</text>
+<text x="36" y="189" font-size="16" fill="#1f2328">skills off</text>
+<rect x="190" y="173" width="300" height="22" rx="4" fill="#eaeef2"/>
+<rect x="190" y="173" width="288" height="22" rx="4" fill="#0969da"/>
+<text x="504" y="189" font-size="16" fill="#1f2328">23/24 passed, $0.01/run</text>
+<text x="36" y="240" font-size="15" fill="#1f2328">Pass rate +4 points (95% interval -34 to +40)</text>
+<text x="36" y="264" font-size="15" fill="#1f2328">Cost +13% (95% interval -1% to +30%)</text>
+<text x="36" y="302" font-size="13" fill="#57606a">8 past fixes from one repo, 3 run(s) per arm, haiku, 16 skills or plugins, 2026-12-24</text>
+</svg>
