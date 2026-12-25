@@ -31,6 +31,7 @@ dev = [
 testpaths = ["tests"]
 
 [tool.ruff]
+extend-exclude = ["docs/results"]  # prompts stay exactly as the agents saw them
 line-length = 120
 target-version = "py310"
 
