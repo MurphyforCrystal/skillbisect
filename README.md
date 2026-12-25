@@ -62,15 +62,26 @@ If your tests need more than a checkout, say how:
 skill-checkup pick --setup "npm ci" --test "npx vitest run {files}"
 ```
 
-To test one skill or plugin instead of the whole pile, use `run --only NAME`. Plugins must be installed with `--scope user`: project-scoped ones do not load in the copies, and you get a warning.
+To test one skill or plugin instead of the whole pile, use `run --only NAME`. Plugins must be installed with `--scope user`: project-scoped ones may not load in the copies. You get a warning if so.
 
 Runs are saved as they finish. Stop at any time and repeat the command to continue. Editing a skill reruns only what it affects.
+
+## What we found with it
+
+Two popular collections, [superpowers](https://github.com/obra/superpowers) and [agent-skills](https://github.com/addyosmani/agent-skills), on 30 past fixes from hono, astroid and sqlglot, with Haiku:
+
+| | No skills | superpowers | agent-skills |
+|---|---|---|---|
+| Runs passed | 42/60 | 44/60 | 44/60 |
+| Runs that opened a skill | | 25/60 | 0/60 |
+
+No difference found in bugs fixed; up to 9 points worse or 15 better is still possible. agent-skills looked 24% more expensive at first, but a repeat did not confirm it. This says nothing about planning, review or bigger models. [Details, limits and every run](docs/results/collections-2026-12/README.md)
 
 ## What it costs
 
 `run` needs 2 agent runs per task and repeat, so 24 for 12 tasks. It shows the number and the most it can cost first, and stops at `--budget` (default $10). On a subscription you spend quota instead; the dollar figures are Claude Code's estimates.
 
-What we saw: about $0.02 and 1 minute per run with Haiku on [click](docs/results/click-2026-12/README.md), and $0.23 to $0.57 and 1 to 7 minutes with Sonnet on harder fixes in sqlglot.
+What we saw: about $0.02 and 1 minute per run with Haiku on [click](docs/results/click-2026-12/README.md), $0.05 to $0.38 on average with Haiku on [larger fixes](docs/results/collections-2026-12/README.md), and $0.23 to $0.57 with Sonnet on sqlglot.
 
 ## Can you trust it?
 
