@@ -6,7 +6,7 @@ import math
 from collections import Counter
 from html import escape
 
-from .runner import Pair
+from .runner import Pair, mean_cost
 from .stats import MIN_TASKS, effect, pass_interval
 
 LABELS = {
@@ -19,7 +19,7 @@ LABELS = {
 
 def summarize(pairs: list[Pair], a: str, b: str, meta: dict) -> dict:
     """`a` and `b` name the arms. Positive differences mean `a` passed more, or cost more."""
-    passed, cost = effect([p.pass_diff for p in pairs]), effect([p.cost_diff for p in pairs])
+    passed, cost = effect([p.pass_diff for p in pairs]), effect([p.cost_diff for p in pairs if p.cost_diff is not None])
     if len(pairs) < MIN_TASKS:
         verdict = "few"
     elif passed.clear:
@@ -32,7 +32,7 @@ def summarize(pairs: list[Pair], a: str, b: str, meta: dict) -> dict:
             "name": name,
             "runs": len(runs),
             "passed": sum(r["passed"] for r in runs),
-            "cost": sum(r["cost"] for r in runs) / len(runs),
+            "cost": mean_cost(runs) or 0.0,
             "seconds": sum(r["seconds"] for r in runs) / len(runs),
             "used": dict(Counter(s for r in runs for s in r["skills_used"]).most_common()),
         }
@@ -56,7 +56,7 @@ def summarize(pairs: list[Pair], a: str, b: str, meta: dict) -> dict:
         "rows": [
             {"task": p.task.id, "subject": p.task.subject,
              "a": f"{sum(r['passed'] for r in p.a)}/{len(p.a)}", "b": f"{sum(r['passed'] for r in p.b)}/{len(p.b)}",
-             "cost_a": sum(r["cost"] for r in p.a) / len(p.a), "cost_b": sum(r["cost"] for r in p.b) / len(p.b)}
+             "cost_a": mean_cost(p.a), "cost_b": mean_cost(p.b)}
             for p in pairs
         ],
     }  # fmt: skip
@@ -68,6 +68,10 @@ def points(x: float) -> str:
 
 def percent(log_ratio: float) -> str:
     return f"{100 * (math.exp(log_ratio) - 1):+.0f}%"
+
+
+def _usd(x: float | None) -> str:
+    return "     ?" if x is None else f"${x:>5.2f}"
 
 
 def _range(ci, fmt) -> str:
@@ -122,7 +126,7 @@ def text(s: dict) -> str:
         used = ", ".join(f"{k} ({v})" for k, v in a["used"].items()) or "none"
         out.append(f"Skills opened, by number of runs: {used}")
     for key, note in (
-        ("timeouts", "timed out"),
+        ("timeouts", "timed out; they count as they ended, but not towards cost"),
         ("capped", "hit the per-run cost cap"),
         ("peeked", "reached into the original repo and may have seen the fix; check their logs"),
     ):
@@ -141,9 +145,7 @@ def text(s: dict) -> str:
         f"  {'cost':>13}  subject",
     ]
     for r in s["rows"]:
-        out.append(
-            f"{r['task']:<11} {r['a']:>5} {r['b']:>5}  ${r['cost_a']:>5.2f} ${r['cost_b']:>5.2f}  {r['subject']}"
-        )
+        out.append(f"{r['task']:<11} {r['a']:>5} {r['b']:>5}  {_usd(r['cost_a'])} {_usd(r['cost_b'])}  {r['subject']}")
     out += [
         "",
         f"{s['tasks']} tasks, {s['reps']} run(s) per arm, {s['model']}, Claude Code {s['version']}, {s['date']}",

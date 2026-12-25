@@ -123,8 +123,9 @@ class Runner:
                 log = self.path(job).with_suffix(".jsonl")
                 log.parent.mkdir(parents=True, exist_ok=True)
                 r = self._launch(job, d, log)
-                # A killed run reports no cost, so count the most it could have been.
-                cost = r["cost"] = self.cap if r["cost"] is None else r["cost"]
+                # A killed run reports no cost. Charge the budget the most it could have been, but do not compare it.
+                r["cost_unknown"] = r["cost"] is None
+                cost = r["cost"] = self.cap if r["cost_unknown"] else r["cost"]
                 git(d, "add", "-A")
                 log.with_suffix(".diff").write_text(git(d, "diff", "--cached", "main"))
                 r["passed"], out = grade(self.store, job.task, self.config, d)
@@ -264,10 +265,15 @@ class Pair:
         return _mean(r["passed"] for r in self.a) - _mean(r["passed"] for r in self.b)
 
     @property
-    def cost_diff(self) -> float:
-        """Log ratio, so that 2x and 0.5x are equally far from no change."""
-        a, b = (_mean(max(r["cost"], 1e-4) for r in x) for x in (self.a, self.b))
-        return math.log(a / b)
+    def cost_diff(self) -> float | None:
+        """Log ratio, so that 2x and 0.5x are equally far from no change. None if an arm has no known cost."""
+        a, b = mean_cost(self.a), mean_cost(self.b)
+        return None if a is None or b is None else math.log(max(a, 1e-4) / max(b, 1e-4))
+
+
+def mean_cost(runs: list[dict]) -> float | None:
+    known = [r["cost"] for r in runs if not r.get("cost_unknown")]
+    return _mean(known) if known else None
 
 
 def _mean(xs) -> float:

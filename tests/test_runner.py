@@ -1,6 +1,6 @@
 import json
 
-from skill_checkup.runner import parse_log
+from skill_checkup.runner import Pair, parse_log
 
 
 def log(command):
@@ -34,3 +34,9 @@ def test_several_results_in_one_session():
     ]
     r = parse_log("\n".join(map(json.dumps, parts)), "/x")
     assert (r["turns"], r["cost"], r["denials"]) == (11, 3, 2)
+
+
+def test_unknown_costs_are_not_compared():
+    known, killed = {"cost": 0.1, "passed": True}, {"cost": 2.0, "passed": True, "cost_unknown": True}
+    assert Pair(None, [known, killed], [known]).cost_diff == 0
+    assert Pair(None, [killed], [known]).cost_diff is None

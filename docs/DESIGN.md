@@ -111,3 +111,5 @@ The agent edits files and runs your tests on your machine. A copied directory is
 - Nobody can type `/skill-name`, so skills count only through what Claude decides to load, and through their listing text.
 - Results hold for one repo, one model, and one Claude Code version.
 - Grading runs the test files the fix touched, not the whole suite.
+- Finished runs are reused, so testing a second skill against the same baseline compares runs made at different times. Differences in cost can come from that. Repeat a surprising one with fresh runs before you believe it.
+- A run stopped by the time limit has no reported cost. It counts towards the budget at the cap, but is left out of the cost comparison.

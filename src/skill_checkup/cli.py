@@ -286,8 +286,12 @@ def cmd_bisect(args) -> None:
     def harm(on: frozenset[str]) -> float:
         print(f"\nOnly these on: {', '.join(sorted(on))}")
         pairs = compare(runner, search, on, none, reps, reps)
-        diffs = [p.cost_diff if metric == "cost" else -p.pass_diff for p in pairs]
-        return sum(diffs) / len(diffs)
+        diffs = [
+            p.cost_diff if metric == "cost" else -p.pass_diff
+            for p in pairs
+            if metric != "cost" or p.cost_diff is not None
+        ]
+        return sum(diffs) / len(diffs) if diffs else 0.0
 
     # Plugins and skills keep a fixed random order, so neighbours are not related by size or name.
     keys = random.Random(1).sample(sorted(every), len(every))
