@@ -22,7 +22,7 @@ Most similar tools test one skill at a time. If you have thirty, you want to kno
 ## Start free
 
 ```bash
-uvx --from git+https://github.com/yfeng1714/skillbisect skillbisect list
+uvx skillbisect list
 ```
 
 `list` shows what each skill adds to every request you make. It reads this from Claude Code itself, through a fake API on localhost, so it calls no model and uses no quota.
@@ -49,7 +49,7 @@ skillbisect bisect        # only if the run showed harm
 skillbisect report --svg card.svg
 ```
 
-These need the command installed: `uv tool install git+https://github.com/yfeng1714/skillbisect`
+These need the command installed: `uv tool install skillbisect` or `pipx install skillbisect`
 
 1. **`pick`** finds commits that changed code and tests together, and keeps those whose tests fail before the fix and pass after it. A commit message is often too thin to work from.
 2. **`prompts`** turns thin ones into bug reports. A model reads the fix and its tests, and describes the behaviour without the solution. Check the result in `.skillbisect/tasks/*/prompt.md`: fair prompts matter more than anything else here.
