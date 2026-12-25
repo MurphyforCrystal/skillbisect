@@ -116,7 +116,7 @@ You can check the tool on your own machine: `skill-checkup run --aa` compares al
 ## Related work
 
 - [placebo](https://github.com/liebesleid1905/placebo) and [placebo](https://github.com/saakshigupta2002/placebo) (two separate projects) run controlled trials of one skill on your repo. Use these when you already know which skill you doubt.
-- [agent-eval-loop](https://github.com/relai-ai/agent-eval-loop) builds full evals from your merged PRs.
+- [agent-eval-loop](https://github.com/relai-ai/agent-eval-loop) builds full evals from your merged PRs, and can compare your agent with and without a skill. Its authors [tested six popular collections](https://relai.ai/blog/1-2m-github-stars-6-skills-most-made-claude-code-codex-and-antigravity-worse) on four agents, a larger study than ours.
 - [skill-placebo](https://github.com/simonether/skill-placebo) benchmarks popular skills against neutral text of the same length.
 - [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals) compares a plugin with no plugin on cases you write.
 
