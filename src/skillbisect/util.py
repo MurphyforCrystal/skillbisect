@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 
-class CheckupError(Exception):
+class SkillbisectError(Exception):
     """A problem to show the user without a traceback."""
 
 
@@ -45,5 +45,5 @@ def git(cwd: Path, *args: str, env: dict | None = None, check: bool = True) -> s
         ["git", *args], cwd=cwd, env=env or clean_env(), capture_output=True, text=True, errors="replace"
     )
     if check and p.returncode:
-        raise CheckupError(f"git {' '.join(args[:3])} failed: {p.stderr.strip()[:300]}")
+        raise SkillbisectError(f"git {' '.join(args[:3])} failed: {p.stderr.strip()[:300]}")
     return p.stdout

@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .util import CheckupError, clean_env, git
+from .util import SkillbisectError, clean_env, git
 
 OVERLAY = ("skills", "settings.json", "settings.local.json")
 
@@ -73,10 +73,10 @@ def digest(path: Path) -> str:
 
 
 def find_claude(explicit: str | None = None) -> str:
-    name = explicit or os.environ.get("SKILL_CHECKUP_CLAUDE") or "claude"
+    name = explicit or os.environ.get("SKILLBISECT_CLAUDE") or "claude"
     path = shutil.which(name)
     if not path:
-        raise CheckupError(f"Claude Code not found ({name}). Install it, or pass --claude /path/to/claude")
+        raise SkillbisectError(f"Claude Code not found ({name}). Install it, or pass --claude /path/to/claude")
     return path
 
 
@@ -190,9 +190,9 @@ def probe(claude: str, repo: Path, settings: dict | None = None, model: str = "s
     # These win over the user's own settings, so nothing leaves this machine.
     fake = {"ANTHROPIC_BASE_URL": url} | {f"CLAUDE_CODE_USE_{p}": "0" for p in ("BEDROCK", "VERTEX", "FOUNDRY")}
     if not logged_in(claude):
-        fake["ANTHROPIC_API_KEY"] = "skill-checkup-dummy-key"
+        fake["ANTHROPIC_API_KEY"] = "skillbisect-dummy-key"
     env = clean_env() | fake | {"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}
-    with tempfile.TemporaryDirectory(prefix="skill-checkup-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="skillbisect-") as tmp:
         cwd = Path(tmp).resolve()
         git(cwd, "init", "-q")
         overlay_project(repo, cwd)
@@ -212,7 +212,7 @@ def probe(claude: str, repo: Path, settings: dict | None = None, model: str = "s
         try:
             p = subprocess.run(cmd, cwd=cwd, env=env, input="Reply OK.", capture_output=True, text=True, timeout=120)
         except subprocess.TimeoutExpired:
-            raise CheckupError("Claude Code did not answer the local probe within 2 minutes") from None
+            raise SkillbisectError("Claude Code did not answer the local probe within 2 minutes") from None
         finally:
             server.shutdown()
             server.server_close()
@@ -226,7 +226,7 @@ def probe(claude: str, repo: Path, settings: dict | None = None, model: str = "s
             init = e
             break
     if "skills" not in init:
-        raise CheckupError(f"Claude Code did not report its skills. {(p.stderr or p.stdout).strip()[:300]}")
+        raise SkillbisectError(f"Claude Code did not report its skills. {(p.stderr or p.stdout).strip()[:300]}")
     names = [s if isinstance(s, str) else s.get("name", "") for s in init["skills"]]
     return {
         "init": init,

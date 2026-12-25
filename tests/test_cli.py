@@ -3,7 +3,7 @@ import json
 import pytest
 from conftest import TEST, add_skill
 
-from skill_checkup.cli import main
+from skillbisect.cli import main
 
 RUN = ["--yes", "--budget", "100"]
 
@@ -15,7 +15,7 @@ def ready(repo, tmp_path):
 
 
 def last(repo):
-    return json.loads((repo / ".skill-checkup/last.json").read_text())
+    return json.loads((repo / ".skillbisect/last.json").read_text())
 
 
 def test_list(repo, tmp_path, capsys):
@@ -98,7 +98,7 @@ def test_stops_at_budget_and_keeps_finished_runs(ready):
     add_skill(home, "a")
     with pytest.raises(SystemExit, match="Stopped at the budget"):
         main(["run", "--yes", "--cap", "0.3", "--budget", "0.5", "-j", "1"])
-    records = list((repo / ".skill-checkup/runs").glob("*/*.json"))
+    records = list((repo / ".skillbisect/runs").glob("*/*.json"))
     assert 1 <= len(records) <= 3
 
 
@@ -108,7 +108,7 @@ def test_failed_login_is_not_counted(ready, monkeypatch):
     monkeypatch.setenv("FAKE_LOGGED_OUT", "1")
     with pytest.raises(SystemExit, match="Not logged in"):
         main(["run", *RUN])
-    assert not list((repo / ".skill-checkup/runs").glob("*/*.json"))
+    assert not list((repo / ".skillbisect/runs").glob("*/*.json"))
 
 
 def test_refuses_when_switching_off_does_not_work(ready, monkeypatch):
@@ -140,7 +140,7 @@ def test_only_tests_the_chosen_skills(ready, capsys):
     add_skill(home, "planted", "HARMFUL")
     main(["run", "--only", "a", *RUN])
     assert last(repo)["verdict"] == "none" and last(repo)["units"] == 1
-    records = [json.loads(p.read_text()) for p in (repo / ".skill-checkup/runs").glob("*/*.json")]
+    records = [json.loads(p.read_text()) for p in (repo / ".skillbisect/runs").glob("*/*.json")]
     assert not any("planted" in r["loaded"] for r in records)
     with pytest.raises(SystemExit, match="Known: a, planted"):
         main(["run", "--only", "typo", *RUN])
@@ -155,7 +155,7 @@ def test_warns_about_plugins_that_do_not_load(repo, monkeypatch, capsys):
 def test_prompts_are_rewritten_once_and_kept(ready, capsys):
     repo, _ = ready
     main(["prompts", "--yes"])
-    folder = next((repo / ".skill-checkup/tasks").iterdir())
+    folder = next((repo / ".skillbisect/tasks").iterdir())
     assert (folder / "prompt.md").read_text() == "add() subtracts.\n"
     assert (folder / "original.md").read_text().startswith("Fix add in mod")
     main(["prompts", "--yes"])

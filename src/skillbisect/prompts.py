@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 from .tasks import Store, Task
-from .util import CheckupError, clean_env, git
+from .util import SkillbisectError, clean_env, git
 
 LIMIT = 40_000  # characters of diff
 
@@ -35,16 +35,16 @@ def rewrite(store: Store, task: Task, claude: str, model: str, cap: float) -> tu
     cmd = [claude, "-p", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config"]
     cmd += ["--tools", "", "--disable-slash-commands", "--setting-sources", ""]
     cmd += ["--model", model, "--max-budget-usd", str(cap)]
-    with tempfile.TemporaryDirectory(prefix="skill-checkup-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="skillbisect-") as tmp:
         try:
             p = subprocess.run(cmd, cwd=tmp, env=clean_env(), input=text, capture_output=True, text=True, timeout=300)
         except subprocess.TimeoutExpired:
-            raise CheckupError(f"writing the prompt for {task.id} took over 5 minutes") from None
+            raise SkillbisectError(f"writing the prompt for {task.id} took over 5 minutes") from None
     try:
         out = json.loads(p.stdout)
         out = out[-1] if isinstance(out, list) else out
     except ValueError:
-        raise CheckupError(f"Claude Code failed: {(p.stderr or p.stdout).strip()[:300]}") from None
+        raise SkillbisectError(f"Claude Code failed: {(p.stderr or p.stdout).strip()[:300]}") from None
     if out.get("is_error") or not (out.get("result") or "").strip():
-        raise CheckupError(f"Claude Code failed: {str(out.get('result'))[:300]}")
+        raise SkillbisectError(f"Claude Code failed: {str(out.get('result'))[:300]}")
     return out["result"].strip(), out.get("total_cost_usd") or 0.0

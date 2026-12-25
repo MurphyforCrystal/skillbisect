@@ -17,7 +17,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .skills import overlay_project
-from .util import CheckupError, clean_env, git, write_json
+from .util import SkillbisectError, clean_env, git, write_json
 
 CODE = {
     ".py",
@@ -50,9 +50,9 @@ TEST_DIRS = {"test", "tests", "__tests__", "spec", "specs", "testdata", "__snaps
 RUNNABLE = ("test_*.py", "*_test.*", "*.test.*", "*.spec.*", "*_spec.rb", "*Test.java", "*Test.kt", "*Test.php")
 IDENTITY = [
     "-c",
-    "user.name=skill-checkup",
+    "user.name=skillbisect",
     "-c",
-    "user.email=skill-checkup@localhost",
+    "user.email=skillbisect@localhost",
     "-c",
     "commit.gpgsign=false",
     "-c",
@@ -214,14 +214,14 @@ def shell(cmd: str, cwd: Path, timeout: int) -> tuple[bool, str]:
 
 
 class Store:
-    """Everything skill-checkup keeps, in .skill-checkup/ inside the repo and ignored by git."""
+    """Everything skillbisect keeps, in .skillbisect/ inside the repo and ignored by git."""
 
     def __init__(self, repo: Path):
         top = git(repo, "rev-parse", "--show-toplevel", check=False).strip()
         if not top:
-            raise CheckupError("Run this inside the git repository you want to test on.")
+            raise SkillbisectError("Run this inside the git repository you want to test on.")
         self.repo = Path(top)
-        self.root = self.repo / ".skill-checkup"
+        self.root = self.repo / ".skillbisect"
 
     def create(self) -> None:
         self.root.mkdir(exist_ok=True)
@@ -231,7 +231,7 @@ class Store:
     def config(self) -> Config:
         f = self.root / "config.json"
         if not f.exists():
-            raise CheckupError("No tasks here yet. Run `skill-checkup pick` first.")
+            raise SkillbisectError("No tasks here yet. Run `skillbisect pick` first.")
         return Config(**json.loads(f.read_text()))
 
     def save_config(self, c: Config) -> None:
@@ -253,7 +253,7 @@ class Store:
 @contextmanager
 def workspace(store: Store, task: Task, config: Config) -> Iterator[Path]:
     """A throwaway copy of the code before the fix, with a one-commit history."""
-    base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "skill-checkup"
+    base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "skillbisect"
     base.mkdir(parents=True, exist_ok=True)
     d = base / uuid.uuid4().hex[:12]
     try:
@@ -265,7 +265,7 @@ def workspace(store: Store, task: Task, config: Config) -> Iterator[Path]:
         if config.setup:
             ok, out = shell(config.setup, d, config.timeout)
             if not ok:
-                raise CheckupError(f"setup command failed for {task.id}:\n{out[-1500:]}")
+                raise SkillbisectError(f"setup command failed for {task.id}:\n{out[-1500:]}")
             # Whatever setup created is not part of the agent's change.
             new = git(d, "ls-files", "--others", "--exclude-standard", "--directory").splitlines()
             with open(d / ".git/info/exclude", "a") as f:
@@ -302,7 +302,7 @@ def apply_real_fix(store: Store, task: Task, d: Path) -> None:
     ).stdout
     p = subprocess.run(["git", "apply", "--whitespace=nowarn"], cwd=d, input=patch, capture_output=True)
     if p.returncode:
-        raise CheckupError(f"could not re-apply {task.id}: {p.stderr.decode(errors='replace')[:300]}")
+        raise SkillbisectError(f"could not re-apply {task.id}: {p.stderr.decode(errors='replace')[:300]}")
 
 
 def why_failed(output: str) -> str:

@@ -73,7 +73,7 @@ Bisecting is refused unless the last `run` showed clear harm.
 
 ## Error rates
 
-From `scripts/simulate.py`: 1,000 simulated checkups per cell, using the real statistics and bisect code with made-up agents whose tasks vary in difficulty. No model is involved.
+From `scripts/simulate.py`: 1,000 simulated comparisons per cell, using the real statistics and bisect code with made-up agents whose tasks vary in difficulty. No model is involved.
 
 Chance that `run` gives a verdict on pass rate:
 
@@ -98,7 +98,7 @@ Chance that `bisect` finds one harmful skill among 16:
 
 Two consequences:
 
-- Small checkups miss a lot. "No difference found" on 6 tasks means very little.
+- Small comparisons miss a lot. "No difference found" on 6 tasks means very little.
 - Mistakes lean toward finding nothing. Confirming a set that leaves out the real culprit was rare in every setting.
 
 ## Safety

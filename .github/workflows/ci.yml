@@ -19,3 +19,27 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest -q -n auto
+
+  install: # a clean machine, plain pip, no project tools
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/pip" install -q . pytest
+          mkdir "$RUNNER_TEMP/demo" && cd "$RUNNER_TEMP/demo"
+          git init -q && git config user.name ci && git config user.email ci@localhost
+          printf 'def add(a, b):\n    return a - b\n' > mod.py
+          git add -A && git commit -qm "Start"
+          printf 'def add(a, b):\n    return a + b\n' > mod.py
+          printf 'from mod import add\n\n\ndef test_add():\n    assert add(1, 2) == 3\n' > test_mod.py
+          git add -A && git commit -qm "Fix add"
+          "$RUNNER_TEMP/v/bin/skillbisect" --version
+          "$RUNNER_TEMP/v/bin/skillbisect" pick --count 1 --test "env PYTHONPATH=. $RUNNER_TEMP/v/bin/python -m pytest -q {files}"
+          test -n "$(ls .skillbisect/tasks)"

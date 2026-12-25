@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .skills import Unit, check_loaded, settings_for
 from .tasks import Config, Store, Task, allow_rule, grade, workspace
-from .util import CheckupError, clean_env, git, write_json
+from .util import SkillbisectError, clean_env, git, write_json
 
 SUFFIX = (
     "\n\nYou are running unattended: nobody can answer questions, so make reasonable choices and finish the "
@@ -110,9 +110,9 @@ class Runner:
     def _one(self, job: Job) -> dict:
         with self._lock:
             if self._stop.is_set():
-                raise CheckupError("stopped")
+                raise SkillbisectError("stopped")
             if self.spent + self._reserved + self.cap > self.budget + 1e-9:
-                raise CheckupError(
+                raise SkillbisectError(
                     f"Stopped at the budget: ${self.spent:.2f} spent, and one more run could cost ${self.cap:.2f} "
                     f"(limit ${self.budget:.2f}). Finished runs are saved; rerun with a higher --budget to continue."
                 )
@@ -176,12 +176,12 @@ class Runner:
         r = parse_log(log.read_text(errors="replace"), str(self.store.repo), self.config.test)
         r |= {"seconds": round(time.time() - start), "timed_out": timed_out}
         if self._stop.is_set():
-            raise CheckupError("stopped")
+            raise SkillbisectError("stopped")
         if r["loaded"] is not None and (problem := check_loaded(self.units, job.on, r["loaded"])):
-            raise CheckupError(f"Skill switching failed, so this comparison would be meaningless: {problem}")
+            raise SkillbisectError(f"Skill switching failed, so this comparison would be meaningless: {problem}")
         if not timed_out and (not r["finished"] or (r["error"] and r["subtype"] not in CAPPED)):
             why = r["result"] or log.with_suffix(".err").read_text()[:300] or "no result"
-            raise CheckupError(
+            raise SkillbisectError(
                 f"Claude Code did not complete a run, so it was not counted: {why.strip()}\n"
                 "Finished runs are saved; run the same command again to continue."
             )

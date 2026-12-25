@@ -1,6 +1,6 @@
 import json
 
-from skill_checkup.runner import Pair, parse_log
+from skillbisect.runner import Pair, parse_log
 
 
 def log(command):

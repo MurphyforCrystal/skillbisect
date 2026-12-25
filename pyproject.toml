@@ -3,8 +3,8 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "skill-checkup"
-version = "0.1.0"
+name = "skillbisect"
+version = "0.2.0"
 description = "Find out which of your installed agent skills to keep, using your own repo."
 readme = "README.md"
 license = "MIT"
@@ -15,10 +15,10 @@ keywords = ["claude-code", "agent-skills", "evals", "bisect"]
 classifiers = ["Environment :: Console", "Programming Language :: Python :: 3"]
 
 [project.urls]
-Repository = "https://github.com/yfeng1714/skill-checkup"
+Repository = "https://github.com/yfeng1714/skillbisect"
 
 [project.scripts]
-skill-checkup = "skill_checkup.cli:main"
+skillbisect = "skillbisect.cli:main"
 
 [dependency-groups]
 dev = [

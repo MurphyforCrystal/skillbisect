@@ -1,4 +1,4 @@
-from skill_checkup.skills import Unit, check_loaded, digest, listing, settings_for
+from skillbisect.skills import Unit, check_loaded, digest, listing, settings_for
 
 UNITS = [Unit("mine", "personal", ["mine"], "1"), Unit("p@m", "plugin", ["p:a", "p:b"], "2")]
 

@@ -1,4 +1,4 @@
-from skill_checkup.bisect import bisect, max_steps
+from skillbisect.bisect import bisect, max_steps
 
 KEYS = list("abcdefgh")
 

@@ -3,8 +3,8 @@ import json
 import pytest
 from conftest import TEST, git
 
-from skill_checkup import tasks
-from skill_checkup.tasks import (
+from skillbisect import tasks
+from skillbisect.tasks import (
     Config,
     Store,
     allow_rule,

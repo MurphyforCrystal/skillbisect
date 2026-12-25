@@ -45,5 +45,5 @@ def repo(tmp_path, monkeypatch):
     monkeypatch.chdir(r)
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(home))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
-    monkeypatch.setenv("SKILL_CHECKUP_CLAUDE", str(Path(__file__).parent / "fake_claude.py"))
+    monkeypatch.setenv("SKILLBISECT_CLAUDE", str(Path(__file__).parent / "fake_claude.py"))
     return r

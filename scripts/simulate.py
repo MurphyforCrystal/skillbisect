@@ -1,4 +1,4 @@
-"""How often does skill-checkup get it wrong? Simulated agents, real statistics and bisect code. No model calls.
+"""How often does skillbisect get it wrong? Simulated agents, real statistics and bisect code. No model calls.
 
     uv run python scripts/simulate.py
 
@@ -8,8 +8,8 @@ Each simulated task has its own chance of being solved, drawn from Beta(2, 1): m
 import random
 import sys
 
-from skill_checkup.bisect import bisect
-from skill_checkup.stats import MIN_TASKS, p_value
+from skillbisect.bisect import bisect
+from skillbisect.stats import MIN_TASKS, p_value
 
 TRIALS = int(sys.argv[1]) if len(sys.argv) > 1 else 400
 
@@ -57,7 +57,7 @@ def search(tasks, reps, drop, skills=16):
 
 
 if __name__ == "__main__":
-    print(f"{TRIALS} simulated checkups per cell\n")
+    print(f"{TRIALS} simulated comparisons per cell\n")
     print("Chance that `run` gives a verdict on pass rate\n")
     print("| tasks x reps | no real difference | skills cost 20 points | 40 points | 60 points |")
     print("|---|---|---|---|---|")

@@ -100,10 +100,10 @@ def advice(s: dict) -> str:
     if s["verdict"] == "few":
         return f"At least {MIN_TASKS} tasks are needed before chance can be ruled out. Pick more tasks."
     if s["verdict"] == "worse":
-        return "Run `skill-checkup bisect` to find out which ones."
+        return "Run `skillbisect bisect` to find out which ones."
     if s["verdict"] == "better":
         return "Keep them. This says nothing about which ones do the work."
-    more = "They do cost more: try `skill-checkup bisect --metric cost`. " if (
+    more = "They do cost more: try `skillbisect bisect --metric cost`. " if (
         s["cost"]["clear"] and s["cost"]["mean"] > 0) else ""  # fmt: skip
     return more + "This is not proof of no effect: anything inside the interval is still possible."
 
@@ -161,7 +161,7 @@ def card(s: dict) -> str:
         '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330" '
         'font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">',
         '<rect width="720" height="330" rx="12" fill="#ffffff" stroke="#d0d7de"/>',
-        '<text x="36" y="46" font-size="15" fill="#57606a">skill-checkup</text>',
+        '<text x="36" y="46" font-size="15" fill="#57606a">skillbisect</text>',
         f'<text x="36" y="86" font-size="28" font-weight="700" fill="{color}">{escape(headline(s))}</text>',
     ]
     for i, x in enumerate((a, b)):

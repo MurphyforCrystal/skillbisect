@@ -1,6 +1,6 @@
 import pytest
 
-from skill_checkup.stats import effect, interval, p_value, pass_interval
+from skillbisect.stats import effect, interval, p_value, pass_interval
 
 
 def test_p_value_matches_hand_count():

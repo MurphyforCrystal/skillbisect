@@ -18,7 +18,7 @@ from .runner import Runner, compare, paired_jobs
 from .skills import Unit, check_loaded, discover, find_claude, probe, settings_for
 from .stats import MIN_TASKS
 from .tasks import BROKEN, Config, Store, candidates, detect_test_command, issue_text, validate
-from .util import CheckupError, git, write_json
+from .util import SkillbisectError, git, write_json
 
 AA_REPS, CONFIRM_REPS = 1000, 2000  # repeat numbers that `run` never uses, so these runs are always fresh
 THIN = 120  # characters; about one sentence
@@ -67,7 +67,7 @@ def cmd_pick(args) -> None:
     store = Store(Path.cwd())
     template = args.test or detect_test_command(store.repo)
     if not template:
-        raise CheckupError(
+        raise SkillbisectError(
             "Could not guess how to run your tests. Pass --test, for example --test 'python -m pytest -q {files}'"
         )
     config = Config(template, args.setup, args.test_timeout)
@@ -85,7 +85,7 @@ def cmd_pick(args) -> None:
         while kept < args.count:
             batch = [c for _, c in zip(range(min(args.jobs, args.count - kept)), source, strict=False)]
             if broken == looked >= GIVE_UP:
-                raise CheckupError(
+                raise SkillbisectError(
                     f"The first {looked} fixes all failed their own tests, so the test command probably does not work "
                     "in a fresh copy of the repo. Files that git does not track are missing there. Install or "
                     "generate them with --setup, or correct --test."
@@ -114,7 +114,7 @@ def cmd_pick(args) -> None:
     if kept:
         print(
             "Now read each prompt.md. It is all the agent gets. "
-            "`skill-checkup prompts` can rewrite the thin ones. Take the answer out of "
+            "`skillbisect prompts` can rewrite the thin ones. Take the answer out of "
             "the ones that give it away. Delete a task's folder to drop it."
         )
 
@@ -122,7 +122,7 @@ def cmd_pick(args) -> None:
 def _validate(store: Store, task, config: Config) -> str | None:
     try:
         return validate(store, task, config)
-    except CheckupError as e:
+    except SkillbisectError as e:
         return str(e).strip().splitlines()[-1][:200]
 
 
@@ -144,7 +144,7 @@ def cmd_prompts(args) -> None:
     )
     if not args.yes:
         if not sys.stdin.isatty():
-            raise CheckupError("Add --yes to start without a prompt.")
+            raise SkillbisectError("Add --yes to start without a prompt.")
         if input("Start? [y/N] ").strip().lower() not in ("y", "yes"):
             raise SystemExit("Nothing was run.")
     total = 0.0
@@ -164,14 +164,14 @@ def prepare(args):
     store = Store(Path.cwd())
     config, tasks = store.config, store.tasks()
     if not tasks:
-        raise CheckupError("No tasks here yet. Run `skill-checkup pick` first.")
+        raise SkillbisectError("No tasks here yet. Run `skillbisect pick` first.")
     claude, result, units, _ = inventory(args, store.repo)
     units = [u for u in units if len(u.hidden) < len(u.skills)]  # the rest cannot affect an unattended run
     if not units:
-        raise CheckupError("No skills of your own are visible to Claude here, so there is nothing to test.")
+        raise SkillbisectError("No skills of your own are visible to Claude here, so there is nothing to test.")
     off = probe(claude, store.repo, settings_for(units, frozenset()))
     if problem := check_loaded(units, frozenset(), off["skills"]):
-        raise CheckupError(f"Switching skills off does not work with this Claude Code: {problem}")
+        raise SkillbisectError(f"Switching skills off does not work with this Claude Code: {problem}")
     runner = Runner(
         store,
         config,
@@ -194,7 +194,7 @@ def select(units: list[Unit], only: list[str]) -> list[Unit]:
         return units
     if unknown := set(only) - {u.key for u in units}:
         known = ", ".join(sorted(u.key for u in units))
-        raise CheckupError(f"--only {sorted(unknown)[0]}: no such skill or plugin here. Known: {known}")
+        raise SkillbisectError(f"--only {sorted(unknown)[0]}: no such skill or plugin here. Known: {known}")
     chosen = [u for u in units if u.key in only]
     print(f"Testing {', '.join(u.key for u in chosen)}. The other {len(units) - len(chosen)} stay off in both arms.")
     return chosen
@@ -213,7 +213,7 @@ def confirm(args, planned: int, note: str = "") -> None:
     if args.yes or not planned:
         return
     if not sys.stdin.isatty():
-        raise CheckupError("Add --yes to start without a prompt.")
+        raise SkillbisectError("Add --yes to start without a prompt.")
     if input("Start? [y/N] ").strip().lower() not in ("y", "yes"):
         raise SystemExit("Nothing was run.")
 
@@ -255,19 +255,19 @@ def cmd_run(args) -> None:
 def cmd_bisect(args) -> None:
     store, tasks, units, runner = prepare(args)
     if len(units) < 2:
-        raise CheckupError("Only one skill or plugin is installed, so `run` already answers the question.")
+        raise SkillbisectError("Only one skill or plugin is installed, so `run` already answers the question.")
     last = json.loads((store.root / "last.json").read_text()) if (store.root / "last.json").exists() else {}
     metric = args.metric or ("cost" if last.get("verdict") == "none" and last["cost"]["clear"] else "pass")
     if not args.force:
         shown = last.get("kind") == "run" and last["model"] == args.model and last[metric]["clear"]
         worse = shown and (last["cost"]["mean"] > 0 if metric == "cost" else last["pass"]["mean"] < 0)
         if not worse:
-            raise CheckupError(
+            raise SkillbisectError(
                 "The last `run` did not show that your skills do harm, so there is nothing to track "
                 "down: bisecting noise only finds noise. Use --force to do it anyway."
             )
     if len(tasks) < MIN_TASKS + 2:
-        raise CheckupError(
+        raise SkillbisectError(
             f"Bisecting needs at least {MIN_TASKS + 2} tasks: some to search with, and {MIN_TASKS} "
             "others to confirm on. Pick more tasks."
         )
@@ -328,7 +328,7 @@ def cmd_report(args) -> None:
     store = Store(Path.cwd())
     f = store.root / "last.json"
     if not f.exists():
-        raise CheckupError("Nothing to report yet. Run `skill-checkup run` first.")
+        raise SkillbisectError("Nothing to report yet. Run `skillbisect run` first.")
     s = json.loads(f.read_text())
     if args.svg:
         Path(args.svg).write_text(card(s))
@@ -339,7 +339,7 @@ def cmd_report(args) -> None:
 
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="skill-checkup", description="Find out which of your installed agent skills to keep, using your own repo."
+        prog="skillbisect", description="Find out which of your installed agent skills to keep, using your own repo."
     )
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="command", required=True)
@@ -350,7 +350,7 @@ def parser() -> argparse.ArgumentParser:
         return c
 
     def claude(c):
-        c.add_argument("--claude", metavar="PATH", help="Claude Code executable (or set SKILL_CHECKUP_CLAUDE)")
+        c.add_argument("--claude", metavar="PATH", help="Claude Code executable (or set SKILLBISECT_CLAUDE)")
 
     c = command("list", cmd_list, "show what your skills add to every request (free, no login needed)")
     claude(c)
@@ -424,7 +424,7 @@ def main(argv: list[str] | None = None) -> None:
             sys.exit(f"--{name} must be at least 1")
     try:
         args.func(args)
-    except CheckupError as e:
-        sys.exit(f"skill-checkup: {e}")
+    except SkillbisectError as e:
+        sys.exit(f"skillbisect: {e}")
     except KeyboardInterrupt:
         sys.exit("\nStopped. Finished runs are saved; run the same command again to continue.")

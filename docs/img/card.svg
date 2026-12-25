@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
 <rect width="720" height="330" rx="12" fill="#ffffff" stroke="#d0d7de"/>
-<text x="36" y="46" font-size="15" fill="#57606a">skill-checkup</text>
+<text x="36" y="46" font-size="15" fill="#57606a">skillbisect</text>
 <text x="36" y="86" font-size="28" font-weight="700" fill="#57606a">No difference found</text>
 <text x="36" y="137" font-size="16" fill="#1f2328">skills on</text>
 <rect x="190" y="121" width="300" height="22" rx="4" fill="#eaeef2"/>

@@ -1,9 +1,9 @@
-# skill-checkup
+# skillbisect
 
 Find out which of your installed Claude Code skills to keep, using your own repo.
 
 ```text
-$ skill-checkup bisect
+$ skillbisect bisect
 Suspects: change-protocol
 Confirming on tasks the search never saw.
 
@@ -15,14 +15,14 @@ all on            0/18       $0.02     78s
 without suspects  17/18      $0.01     62s
 ```
 
-<sub>Real output, shortened. We planted one harmful skill among 16 real ones; it was found and confirmed. <a href="docs/results/click-2026-12/README.md">Full results</a></sub>
+<sub>Real output, shortened. We planted one harmful skill among 16 real ones; it was found and confirmed. <a href="https://github.com/yfeng1714/skillbisect/blob/main/docs/results/click-2026-12/README.md">Full results</a></sub>
 
-Most similar tools test one skill at a time. If you have thirty, you want to know something else first: does the whole pile help at all? skill-checkup compares **everything on** with **everything off** on bugs your repo has already fixed. If the pile does harm, it bisects to find the culprit.
+Most similar tools test one skill at a time. If you have thirty, you want to know something else first: does the whole pile help at all? skillbisect compares **everything on** with **everything off** on bugs your repo has already fixed. If the pile does harm, it bisects to find the culprit.
 
 ## Start free
 
 ```bash
-uvx --from git+https://github.com/yfeng1714/skill-checkup skill-checkup list
+uvx --from git+https://github.com/yfeng1714/skillbisect skillbisect list
 ```
 
 `list` shows what each skill adds to every request you make. It reads this from Claude Code itself, through a fake API on localhost, so it calls no model and uses no quota.
@@ -37,29 +37,29 @@ Left alone: 15 skills that come with Claude Code.
 Switching off: works, checked on this machine.
 ```
 
-## Run a checkup
+## Run it
 
 In a repo with tests, with Claude Code logged in:
 
 ```bash
-skill-checkup pick          # turn past fixes into tasks; free
-skill-checkup prompts       # rewrite thin prompts into proper bug reports; uses a model
-skill-checkup run           # all on vs all off; asks before spending
-skill-checkup bisect        # only if the run showed harm
-skill-checkup report --svg card.svg
+skillbisect pick          # turn past fixes into tasks; free
+skillbisect prompts       # rewrite thin prompts into proper bug reports; uses a model
+skillbisect run           # all on vs all off; asks before spending
+skillbisect bisect        # only if the run showed harm
+skillbisect report --svg card.svg
 ```
 
-These need the command installed: `uv tool install git+https://github.com/yfeng1714/skill-checkup`
+These need the command installed: `uv tool install git+https://github.com/yfeng1714/skillbisect`
 
 1. **`pick`** finds commits that changed code and tests together, and keeps those whose tests fail before the fix and pass after it. A commit message is often too thin to work from.
-2. **`prompts`** turns thin ones into bug reports. A model reads the fix and its tests, and describes the behaviour without the solution. Check the result in `.skill-checkup/tasks/*/prompt.md`: fair prompts matter more than anything else here.
+2. **`prompts`** turns thin ones into bug reports. A model reads the fix and its tests, and describes the behaviour without the solution. Check the result in `.skillbisect/tasks/*/prompt.md`: fair prompts matter more than anything else here.
 3. **`run`** gives your agent the old code and the prompt, once with your skills and once without. The fix's own tests, which the agent never sees, decide who passed.
 4. **`bisect`** switches halves of your skills on and off, then confirms the suspects on tasks it did not search with.
 
 If your tests need more than a checkout, say how:
 
 ```bash
-skill-checkup pick --setup "npm ci" --test "npx vitest run {files}"
+skillbisect pick --setup "npm ci" --test "npx vitest run {files}"
 ```
 
 To test one skill or plugin instead of the whole pile, use `run --only NAME`. Plugins must be installed with `--scope user`: project-scoped ones may not load in the copies. You get a warning if so.
@@ -75,17 +75,17 @@ Two popular collections, [superpowers](https://github.com/obra/superpowers) and 
 | Runs passed | 42/60 | 44/60 | 44/60 |
 | Runs that opened a skill | | 25/60 | 0/60 |
 
-No difference found in bugs fixed; up to 9 points worse or 15 better is still possible. agent-skills looked 24% more expensive at first, but a repeat did not confirm it. This says nothing about planning, review or bigger models. [Details, limits and every run](docs/results/collections-2026-12/README.md)
+No difference found in bugs fixed; up to 9 points worse or 15 better is still possible. agent-skills looked 24% more expensive at first, but a repeat did not confirm it. This says nothing about planning, review or bigger models. [Details, limits and every run](https://github.com/yfeng1714/skillbisect/blob/main/docs/results/collections-2026-12/README.md)
 
 ## What it costs
 
 `run` needs 2 agent runs per task and repeat, so 24 for 12 tasks. It shows the number and the most it can cost first, and stops at `--budget` (default $10). On a subscription you spend quota instead; the dollar figures are Claude Code's estimates.
 
-What we saw: about $0.02 and 1 minute per run with Haiku on [click](docs/results/click-2026-12/README.md), $0.04 to $0.32 on average with Haiku on [larger fixes](docs/results/collections-2026-12/README.md), and $0.23 to $0.57 with Sonnet on sqlglot.
+What we saw: about $0.02 and 1 minute per run with Haiku on [click](https://github.com/yfeng1714/skillbisect/blob/main/docs/results/click-2026-12/README.md), $0.04 to $0.32 on average with Haiku on [larger fixes](https://github.com/yfeng1714/skillbisect/blob/main/docs/results/collections-2026-12/README.md), and $0.23 to $0.57 with Sonnet on sqlglot.
 
 ## Can you trust it?
 
-Tested on [click](docs/results/click-2026-12/README.md) with Haiku:
+Tested on [click](https://github.com/yfeng1714/skillbisect/blob/main/docs/results/click-2026-12/README.md) with Haiku:
 
 | Check | Result |
 |---|---|
@@ -95,13 +95,13 @@ Tested on [click](docs/results/click-2026-12/README.md) with Haiku:
 
 The planted skill was an easy target, because it ruined every run.
 
-**It misses small effects.** In simulations, 12 tasks with 1 run each noticed a 40-point drop in pass rate only 26% of the time; with `--reps 3` it was 89%. "No difference found" is not proof that your skills do nothing, so the report always shows how large the difference could still be. [All error rates](docs/DESIGN.md#error-rates)
+**It misses small effects.** In simulations, 12 tasks with 1 run each noticed a 40-point drop in pass rate only 26% of the time; with `--reps 3` it was 89%. "No difference found" is not proof that your skills do nothing, so the report always shows how large the difference could still be. [All error rates](https://github.com/yfeng1714/skillbisect/blob/main/docs/DESIGN.md#error-rates)
 
-You can check the tool on your own machine: `skill-checkup run --aa` compares all-off with all-off, which should find nothing.
+You can check the tool on your own machine: `skillbisect run --aa` compares all-off with all-off, which should find nothing.
 
 `report --svg` draws a card like this one, from the third check above:
 
-<img src="docs/img/card.svg" width="600" alt="Card: No difference found. Skills on, 24 of 24 passed. Skills off, 23 of 24 passed.">
+<img src="https://raw.githubusercontent.com/yfeng1714/skillbisect/main/docs/img/card.svg" width="600" alt="Card: No difference found. Skills on, 24 of 24 passed. Skills off, 23 of 24 passed.">
 
 ## Limits
 
@@ -109,9 +109,9 @@ You can check the tool on your own machine: `skill-checkup run --aa` compares al
 - It measures unattended bug fixing. It cannot judge skills for design, documents or planning.
 - A plugin is switched as a whole, because Claude Code ignores requests to turn off a single plugin skill.
 - The agent edits files and runs your tests on your machine. A copied folder is not a sandbox. Use a container if you need one.
-- Raw logs stay in `.skill-checkup/`, which git ignores. The SVG card contains no task, path or skill names.
+- Raw logs stay in `.skillbisect/`, which git ignores. The SVG card contains no task, path or skill names.
 
-[How it works, and why](docs/DESIGN.md)
+[How it works, and why](https://github.com/yfeng1714/skillbisect/blob/main/docs/DESIGN.md)
 
 ## Related work
 

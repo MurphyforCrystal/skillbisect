@@ -2,7 +2,7 @@
 
 2026-12-24. [pallets/click](https://github.com/pallets/click), Claude Haiku 5.5 (`--model haiku`), Claude Code 2.1.355, macOS. 118 agent runs, $2.00 by Claude Code's estimate, on a Pro subscription.
 
-The question was whether skill-checkup works, not whether any skill is good. The installed set was real: 15 skills from a claude.ai account and one database plugin, 16 units in all. None of them is about fixing bugs in Python libraries.
+The question was whether skillbisect works, not whether any skill is good. The installed set was real: 15 skills from a claude.ai account and one database plugin, 16 units in all. None of them is about fixing bugs in Python libraries.
 
 ## 1. A harmful skill, planted
 
