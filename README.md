@@ -81,7 +81,7 @@ No difference found in bugs fixed; up to 9 points worse or 15 better is still po
 
 `run` needs 2 agent runs per task and repeat, so 24 for 12 tasks. It shows the number and the most it can cost first, and stops at `--budget` (default $10). On a subscription you spend quota instead; the dollar figures are Claude Code's estimates.
 
-What we saw: about $0.02 and 1 minute per run with Haiku on [click](docs/results/click-2026-12/README.md), $0.05 to $0.38 on average with Haiku on [larger fixes](docs/results/collections-2026-12/README.md), and $0.23 to $0.57 with Sonnet on sqlglot.
+What we saw: about $0.02 and 1 minute per run with Haiku on [click](docs/results/click-2026-12/README.md), $0.04 to $0.32 on average with Haiku on [larger fixes](docs/results/collections-2026-12/README.md), and $0.23 to $0.57 with Sonnet on sqlglot.
 
 ## Can you trust it?
 
